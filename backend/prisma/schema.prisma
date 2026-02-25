@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(DEALER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bids            Bid[]
+  auctions        Auction[] @relation("AuctionCreator")
+  leadingAuctions Auction[] @relation("AuctionLeadingBidder")
+}
+
+model Auction {
+  id               String    @id @default(cuid())
+  title            String
+  description      String
+  imageUrl         String
+  tyreSize         String
+  tyreType         String
+  quantity         Int
+  startingPrice    Int
+  currentMaxBid    Int       @default(0)
+  leadingBidderId  String?
+  leadingBidder    User?     @relation("AuctionLeadingBidder", fields: [leadingBidderId], references: [id])
+  status           AuctionStatus
+  endsAt           DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  creatorId String
+  creator   User      @relation("AuctionCreator", fields: [creatorId], references: [id])
+
+  bids      Bid[]
+}
+
+model Bid {
+  id        String   @id @default(cuid())
+  amount    Int
+  createdAt DateTime @default(now())
+
+  auctionId String
+  auction   Auction  @relation(fields: [auctionId], references: [id])
+
+  bidderId String
+  bidder   User     @relation(fields: [bidderId], references: [id])
+
+  requestId String? @unique
+}
+
+enum Role {
+  ADMIN
+  DEALER
+}
+
+enum AuctionStatus {
+  LIVE
+  UPCOMING
+  CLOSED
+}
